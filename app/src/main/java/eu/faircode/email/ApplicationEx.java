@@ -323,6 +323,7 @@ public class ApplicationEx extends Application
         DnsHelper.init(this);
         DisconnectBlacklist.init(this);
         EasyPrivacy.init(this);
+        ServiceUnifiedPush.init(this);
 
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             ServiceSynchronize.watchdog(this);

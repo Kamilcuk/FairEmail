@@ -290,6 +290,67 @@
                     app:switchPadding="12dp" />
 
                 <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swUnifiedPush"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/title_advanced_unifiedpush"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/swPollUnmetered"
+                    app:switchPadding="12dp" />
+
+                <TextView
+                    android:id="@+id/tvUnifiedPushHint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="48dp"
+                    android:text="@string/title_advanced_unifiedpush_hint"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                    android:textStyle="italic"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/swUnifiedPush" />
+
+                <TextView
+                    android:id="@+id/tvUnifiedPushEndpoint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:layout_marginEnd="6dp"
+                    android:minHeight="36dp"
+                    android:text="@string/title_advanced_unifiedpush_waiting"
+                    android:textAppearance="@style/TextAppearance.AppCompat.Small"
+                    android:textColor="?android:attr/textColorPrimary"
+                    android:textIsSelectable="true"
+                    app:layout_constraintEnd_toStartOf="@+id/ibUnifiedPushCopy"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/tvUnifiedPushHint" />
+
+                <ImageButton
+                    android:id="@+id/ibUnifiedPushCopy"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/title_clipboard_copy"
+                    android:tooltipText="@string/title_clipboard_copy"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/tvUnifiedPushEndpoint"
+                    app:srcCompat="@drawable/twotone_file_copy_24" />
+
+                <Button
+                    android:id="@+id/btnUnifiedPushKeys"
+                    style="?android:attr/buttonStyleSmall"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:drawableEnd="@drawable/twotone_file_copy_24"
+                    android:drawablePadding="6dp"
+                    android:text="@string/title_advanced_unifiedpush_keys"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toBottomOf="@id/tvUnifiedPushEndpoint" />
+
+                <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/swSchedule"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -297,7 +358,7 @@
                     android:text="@string/title_advanced_schedule"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@id/swPollUnmetered"
+                    app:layout_constraintTop_toBottomOf="@id/btnUnifiedPushKeys"
                     app:switchPadding="12dp" />
 
                 <TextView

@@ -1360,6 +1360,8 @@ public class FragmentOptionsBackup extends FragmentBase implements SharedPrefere
             return true;
         if (key != null && key.startsWith("unset."))
             return true;
+        if (key != null && key.startsWith("unifiedpush"))
+            return true;
 
         return false;
     }

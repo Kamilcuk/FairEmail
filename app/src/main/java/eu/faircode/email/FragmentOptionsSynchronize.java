@@ -21,11 +21,14 @@ package eu.faircode.email;
 
 import android.app.Dialog;
 import android.app.TimePickerDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
@@ -42,6 +45,7 @@ import android.widget.ImageButton;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.TimePicker;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -56,6 +60,10 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.unifiedpush.android.connector.UnifiedPush;
+
 import java.text.DateFormatSymbols;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -63,6 +71,9 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 public class FragmentOptionsSynchronize extends FragmentBase implements SharedPreferences.OnSharedPreferenceChangeListener {
     private View view;
@@ -78,6 +89,10 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
     private RecyclerView rvExempted;
     private SwitchCompat swPollMetered;
     private SwitchCompat swPollUnmetered;
+    private SwitchCompat swUnifiedPush;
+    private TextView tvUnifiedPushEndpoint;
+    private ImageButton ibUnifiedPushCopy;
+    private Button btnUnifiedPushKeys;
     private SwitchCompat swSchedule;
     private TextView tvSchedulePro;
     private TextView tvScheduleStart;
@@ -130,6 +145,7 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
     final static List<String> RESET_OPTIONS = Collections.unmodifiableList(Arrays.asList(
             "enabled", "poll_interval", "auto_optimize",
             "poll_metered", "poll_unmetered",
+            "unifiedpush", "unifiedpush_endpoint",
             "schedule", "schedule_start", "schedule_end", "schedule_start_weekend", "schedule_end_weekend", "weekend",
             "sync_quick_imap", "sync_quick_pop",
             "sync_nodate", "sync_unseen", "sync_flagged", "delete_unseen", "sync_kept",
@@ -172,6 +188,11 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
         rvExempted = view.findViewById(R.id.rvExempted);
         swPollMetered = view.findViewById(R.id.swPollMetered);
         swPollUnmetered = view.findViewById(R.id.swPollUnmetered);
+
+        swUnifiedPush = view.findViewById(R.id.swUnifiedPush);
+        tvUnifiedPushEndpoint = view.findViewById(R.id.tvUnifiedPushEndpoint);
+        ibUnifiedPushCopy = view.findViewById(R.id.ibUnifiedPushCopy);
+        btnUnifiedPushKeys = view.findViewById(R.id.btnUnifiedPushKeys);
 
         swSchedule = view.findViewById(R.id.swSchedule);
         tvSchedulePro = view.findViewById(R.id.tvSchedulePro);
@@ -320,6 +341,54 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
             @Override
             public void onCheckedChanged(CompoundButton compoundButton, boolean checked) {
                 prefs.edit().putBoolean("poll_unmetered", checked).apply();
+            }
+        });
+
+        swUnifiedPush.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton compoundButton, boolean checked) {
+                final Context context = compoundButton.getContext().getApplicationContext();
+                if (checked) {
+                    prefs.edit().putBoolean("unifiedpush", true).apply();
+                    UnifiedPush.tryUseCurrentOrDefaultDistributor(getActivity(), new Function1<Boolean, Unit>() {
+                        @Override
+                        public Unit invoke(Boolean success) {
+                            if (success)
+                                ServiceUnifiedPush.register(context);
+                            else {
+                                prefs.edit().remove("unifiedpush").apply();
+                                ToastEx.makeText(compoundButton.getContext(), R.string.title_advanced_unifiedpush_none, Toast.LENGTH_LONG).show();
+                            }
+                            return Unit.INSTANCE;
+                        }
+                    });
+                } else
+                    ServiceUnifiedPush.unregister(context);
+            }
+        });
+
+        ibUnifiedPushCopy.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyToClipboard(v.getContext(), prefs.getString("unifiedpush_endpoint", null));
+            }
+        });
+
+        btnUnifiedPushKeys.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                try {
+                    // https://www.w3.org/TR/push-api/#dom-pushsubscription-tojson
+                    JSONObject jkeys = new JSONObject();
+                    jkeys.put("p256dh", prefs.getString("unifiedpush_p256dh", null));
+                    jkeys.put("auth", prefs.getString("unifiedpush_auth", null));
+                    JSONObject jsubscription = new JSONObject();
+                    jsubscription.put("endpoint", prefs.getString("unifiedpush_endpoint", null));
+                    jsubscription.put("keys", jkeys);
+                    copyToClipboard(v.getContext(), jsubscription.toString());
+                } catch (JSONException ex) {
+                    Log.e(ex);
+                }
             }
         });
 
@@ -669,6 +738,16 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
             swPollUnmetered.setChecked(prefs.getBoolean("poll_unmetered", false));
             grpExempted.setVisibility(pollInterval == 0 ? View.GONE : View.VISIBLE);
 
+            boolean unifiedpush = prefs.getBoolean("unifiedpush", false);
+            String endpoint = prefs.getString("unifiedpush_endpoint", null);
+            swUnifiedPush.setChecked(unifiedpush);
+            tvUnifiedPushEndpoint.setText(endpoint == null
+                    ? getString(R.string.title_advanced_unifiedpush_waiting) : endpoint);
+            tvUnifiedPushEndpoint.setVisibility(unifiedpush ? View.VISIBLE : View.GONE);
+            ibUnifiedPushCopy.setVisibility(unifiedpush && endpoint != null ? View.VISIBLE : View.GONE);
+            btnUnifiedPushKeys.setVisibility(unifiedpush && endpoint != null &&
+                    prefs.getString("unifiedpush_p256dh", null) != null ? View.VISIBLE : View.GONE);
+
             swSchedule.setChecked(prefs.getBoolean("schedule", false) && pro);
             swSchedule.setEnabled(pro);
 
@@ -722,6 +801,17 @@ public class FragmentOptionsSynchronize extends FragmentBase implements SharedPr
         } catch (Throwable ex) {
             Log.e(ex);
         }
+    }
+
+    private void copyToClipboard(Context context, String text) {
+        ClipboardManager cbm = Helper.getSystemService(context, ClipboardManager.class);
+        if (cbm == null || text == null)
+            return;
+
+        cbm.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), text));
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
+            ToastEx.makeText(context, R.string.title_clipboard_copied, Toast.LENGTH_LONG).show();
     }
 
     public static class TimePickerFragment extends FragmentDialogBase implements TimePickerDialog.OnTimeSetListener {
