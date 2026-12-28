@@ -147,6 +147,13 @@ public interface DaoAccount {
     @Query("SELECT * FROM account WHERE name = :name")
     EntityAccount getAccount(String name);
 
+    @Query("SELECT DISTINCT account.* FROM account" +
+            " LEFT JOIN identity ON identity.account = account.id" +
+            " WHERE account.synchronize" +
+            " AND (identity.email = :email COLLATE NOCASE" +
+            " OR account.user = :email COLLATE NOCASE)")
+    List<EntityAccount> getAccountsByEmail(String email);
+
     @Query("SELECT * FROM account" +
             " WHERE user = :user COLLATE NOCASE" +
             " AND pop = :protocol" +

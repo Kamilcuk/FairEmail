@@ -722,6 +722,8 @@ public class DebugHelper {
                         value = "[redacted]";
                     else if (key != null && key.startsWith("graph.contacts."))
                         value = "[redacted]";
+                    else if (key != null && key.startsWith("unifiedpush_"))
+                        value = "[redacted]";
                     size += write(os, key + "=" + value + "\r\n");
                 }
 

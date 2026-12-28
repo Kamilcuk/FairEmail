@@ -207,6 +207,11 @@ public class ServiceExternal extends ServiceBase {
             accounts.add(account);
         }
 
+        poll(context, accounts, "account=" + accountName);
+    }
+
+    static void poll(Context context, List<EntityAccount> accounts, String reason) {
+        DB db = DB.getInstance(context);
         for (EntityAccount account : accounts) {
             List<EntityFolder> folders = db.folder().getSynchronizingFolders(account.id);
             if (folders.size() > 0)
@@ -215,7 +220,7 @@ public class ServiceExternal extends ServiceBase {
                 EntityOperation.sync(context, folder.id, false);
         }
 
-        ServiceSynchronize.eval(context, "external poll account=" + accountName);
+        ServiceSynchronize.eval(context, "external poll " + reason);
     }
 
     private static void interval(Context context, Intent intent) {
